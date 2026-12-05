@@ -9,7 +9,8 @@ const G = require('../src/engine.js');
 const root = path.resolve(__dirname, '..');
 const siteFiles = [
   'index.html', 'privacy.html', 'styles.css', 'demo.html', 'demo.js', 'demo.css',
-  'shopify-csv-price-changes.html', 'guide.css', 'analytics.js', '_headers'
+  'shopify-csv-price-changes.html', 'shopify-csv-blank-cells.html', 'guide.css', 'analytics.js',
+  '404.html', 'robots.txt', 'sitemap.xml', '_headers'
 ];
 
 function validateWebsiteDestination(output, checkoutRoot = root) {

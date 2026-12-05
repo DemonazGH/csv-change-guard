@@ -22,7 +22,8 @@ test('public website allowlists the free download and fixed demo from the unchan
     '_headers', 'analytics.js', 'assets/demo-data.js', 'assets/engine.js', 'demo-report.html', 'demo.css', 'demo.html',
     'demo.js', 'guide.css', 'index.html', 'privacy.html', 'free-beta-terms.html',
     'downloads/csv-change-guard-0.1.0-beta.2.zip', 'downloads/SHA256SUMS.txt', 'samples/demo-current-catalog.csv',
-    'samples/demo-proposed-update.csv', 'shopify-csv-price-changes.html', 'styles.css'
+    'samples/demo-proposed-update.csv', 'shopify-csv-price-changes.html', 'shopify-csv-blank-cells.html',
+    '404.html', 'robots.txt', 'sitemap.xml', 'styles.css'
   ].sort());
   assert.deepEqual(fs.readFileSync(path.join(dir, 'assets/engine.js')), fs.readFileSync(path.join(root, 'src/engine.js')));
   assert.deepEqual(fs.readFileSync(path.join(dir, 'assets/demo-data.js')), fs.readFileSync(path.join(root, 'src/demo.js')));
@@ -34,7 +35,8 @@ test('public website allowlists the free download and fixed demo from the unchan
   assert.match(report, /Findings \(15\)/);
   assert.match(report, /demo-current-catalog\.csv/);
   assert.match(report, /demo-proposed-update\.csv/);
-  for (const name of ['index.html', 'demo.html', 'privacy.html', 'shopify-csv-price-changes.html', 'free-beta-terms.html']) {
+  for (const name of ['index.html', 'demo.html', 'privacy.html', 'shopify-csv-price-changes.html',
+    'shopify-csv-blank-cells.html', '404.html', 'free-beta-terms.html']) {
     const html = fs.readFileSync(path.join(dir, name), 'utf8');
     assert.doesNotMatch(html, /<(?:input|form|iframe)\b/i, name + ': no file entry or submission surface');
     assert.doesNotMatch(html, /(?:src|href)=["']https?:[^"']+["'][^>]*rel=["']stylesheet|src=["']https?:/i);
@@ -47,12 +49,35 @@ test('public website allowlists the free download and fixed demo from the unchan
     // Each local navigation or embedded asset must exist in the upload allowlist.
     for (const [, value] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
       if (/^(?:https?:|mailto:)/i.test(value)) continue;
-      const [target, hash] = value.split('#');
-      const file = target || name;
+      const { pathname, hash } = new URL(value, 'https://csv-change-guard.pages.dev/' + name);
+      const target = pathname.slice(1) || 'index.html';
+      const file = path.extname(target) ? target : target + '.html';
       assert.ok(built.files.includes(file), name + ': missing public file ' + value);
-      if (hash) assert.match(fs.readFileSync(path.join(dir, file), 'utf8'), new RegExp('id="' + hash + '"'));
+      if (hash) assert.ok(fs.readFileSync(path.join(dir, file), 'utf8').includes('id="' + hash.slice(1) + '"'), name + ': missing anchor ' + value);
     }
   }
+});
+
+test('discovery files point to the canonical landing page and guides', t => {
+  const dir = output(t);
+  buildWebsite(dir);
+  const read = name => fs.readFileSync(path.join(dir, name), 'utf8');
+  const origin = 'https://csv-change-guard.pages.dev';
+  const pages = ['/', '/shopify-csv-price-changes', '/shopify-csv-blank-cells'];
+  assert.match(read('robots.txt'), /^Sitemap: https:\/\/csv-change-guard\.pages\.dev\/sitemap\.xml$/m);
+  const sitemap = read('sitemap.xml');
+  assert.ok(sitemap.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'));
+  assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]),
+    pages.map(page => origin + page));
+  for (const page of pages) {
+    const html = read(page === '/' ? 'index.html' : page.slice(1) + '.html');
+    assert.ok(html.includes('<link rel="canonical" href="' + origin + page + '">'));
+    assert.doesNotMatch(html, /href="(?:\/)?shopify-csv-[^"]+\.html/);
+  }
+  for (const guide of pages.slice(1)) assert.ok(read('index.html').includes('href="' + guide + '"'));
+  assert.ok(read('shopify-csv-price-changes.html').includes('href="/shopify-csv-blank-cells"'));
+  assert.ok(read('demo.html').includes('href="/shopify-csv-price-changes"'));
+  assert.match(read('404.html'), /<h1\b[^>]*>Page not found<\/h1>/);
 });
 
 test('only informational pages authorize the reviewed consent loader; demo, terms and app stay isolated', t => {
@@ -74,7 +99,7 @@ test('only informational pages authorize the reviewed consent loader; demo, term
       assert.match(html, new RegExp(`<button[^>]*id="${id}"[^>]*disabled`), name + ': consent stays off without JavaScript');
     }
   }
-  for (const name of ['demo.html', 'demo-report.html', 'free-beta-terms.html']) {
+  for (const name of ['demo.html', 'demo-report.html', 'free-beta-terms.html', '404.html', 'shopify-csv-blank-cells.html']) {
     const html = fs.readFileSync(path.join(dir, name), 'utf8');
     const policy = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
     const directives = policy.split(';').map(value => value.trim());

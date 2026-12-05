@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="text-scale" content="scale">
+  <meta name="description" content="See when a blank Vendor cell can clear a Shopify product value and what happens if you omit the column. Compare two small CSV examples before importing.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Will a blank cell erase my Shopify product data? | CSV Change Guard</title>
+  <link rel="canonical" href="https://csv-change-guard.pages.dev/shopify-csv-blank-cells">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+  <a class="skip" href="#guide-title">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/"><span class="brand-icon" aria-hidden="true">↔</span> CSV Change Guard</a>
+    <nav aria-label="Main navigation"><a href="/#download">Free beta</a><a href="demo.html">Try the demo</a><a href="/shopify-csv-price-changes">Price-change guide</a></nav>
+  </header>
+  <main class="guide-document wrap">
+    <article aria-labelledby="guide-title">
+      <header class="guide-intro">
+        <h1 id="guide-title" tabindex="-1">Will a blank cell erase my Shopify product data?</h1>
+        <p class="intro">Yes, it can. If you select <strong>Overwrite products with matching handles</strong>, a blank Vendor cell clears the saved vendor for a matching product. Omit the Vendor column entirely and Shopify keeps its saved value. With overwrite turned off, Shopify skips products whose handles already exist. <a href="https://help.shopify.com/en/manual/products/import-export/using-csv">Shopify’s product CSV and overwrite rules</a>.</p>
+      </header>
+      <div class="guide-layout">
+        <nav class="guide-contents" aria-label="Guide contents">
+          <p class="small-label">In this guide</p>
+          <a href="#baseline">The current product</a>
+          <a href="#blank-cell">A blank Vendor cell</a>
+          <a href="#omitted-column">An omitted Vendor column</a>
+          <a href="#check-your-file">Check your own file</a>
+        </nav>
+        <div class="guide-body">
+          <section id="baseline" aria-labelledby="baseline-title">
+            <h2 id="baseline-title">Start with one product and a known vendor</h2>
+            <p>This fictional desk lamp comes from Northline. Save the two lines below as <code>current.csv</code> if you want to follow along. Use this same file as the current catalog in both comparisons.</p>
+            <pre class="guide-table-scroll" tabindex="0" role="region" aria-label="Current catalog CSV"><code>URL handle,Title,Option1 name,Option1 value,Vendor,SKU
+desk-lamp,Desk lamp,Finish,Brass,Northline,LAMP-001</code></pre>
+            <p>Both updates keep the title, brass finish, handle and SKU. CSV Change Guard pairs the variant by the exact handle <code>desk-lamp</code> and SKU <code>LAMP-001</code>. Set the report’s overwrite assumption to <strong>enabled</strong> for both examples.</p>
+          </section>
+          <section id="blank-cell" aria-labelledby="blank-title">
+            <h2 id="blank-title">Update A leaves the Vendor cell blank</h2>
+            <pre class="guide-table-scroll" tabindex="0" role="region" aria-label="Blank Vendor update CSV"><code>URL handle,Title,Option1 name,Option1 value,Vendor,SKU
+desk-lamp,Desk lamp,Finish,Brass,,LAMP-001</code></pre>
+            <p>The header still includes <code>Vendor</code>. The two commas after <code>Brass</code> enclose an empty field where Northline used to be.</p>
+            <p>The report compares one variant and flags one <strong>high-priority finding</strong>, <code>VALUE_CLEARED</code>. The Vendor field goes from <code>Northline</code> to a blank value. If your intention was to keep Northline, correct the proposed file before importing.</p>
+          </section>
+          <section id="omitted-column" aria-labelledby="omitted-title">
+            <h2 id="omitted-title">Update B omits the Vendor column</h2>
+            <pre class="guide-table-scroll" tabindex="0" role="region" aria-label="Omitted Vendor column update CSV"><code>URL handle,Title,Option1 name,Option1 value,SKU
+desk-lamp,Desk lamp,Finish,Brass,LAMP-001</code></pre>
+            <p>Read the header first. <code>SKU</code> now follows <code>Option1 value</code> directly. This file supplies no instruction to change the vendor.</p>
+            <p>The report compares one variant and lists one <strong>informational finding</strong>, <code>OMITTED_COLUMNS</code>. Vendor appears here because the comparison has no proposed value to assess. To confirm the value currently saved in Shopify, check your store’s product record.</p>
+          </section>
+          <section id="check-your-file" aria-labelledby="check-title">
+            <h2 id="check-title">Check the header before you clear a column</h2>
+            <p>Keep a fresh export and edit a copy. If you mean to preserve a vendor across the whole update, remove the Vendor column from the copy. If you need to change some vendors, retain the intended vendor value on each other product’s primary row. Shopify’s multi-variant CSV format normally leaves shared product fields blank on subsequent variant rows.</p>
+            <p>Other fields have their own rules. Shopify requires the title and handle for product updates, and variant fields such as SKU depend on the option columns. Both examples retain <code>Option1 name</code> and <code>Option1 value</code> for that reason. <a href="https://help.shopify.com/en/manual/products/import-export/using-csv">Check Shopify’s required columns and dependencies</a>.</p>
+            <p>Recompare after editing, and check the overwrite setting in Shopify before any import. For a price update, also check the amount and direction of each change. <a href="/shopify-csv-price-changes">How to review Shopify CSV price changes</a>.</p>
+          </section>
+          <aside class="guide-next" aria-labelledby="try-title">
+            <h2 id="try-title">Try both comparisons locally</h2>
+            <p>Save each update in its own UTF-8 CSV file. In the free beta, select <code>current.csv</code> as the current catalog and compare it with each update in turn. Your files stay on your computer.</p>
+            <a class="button" href="/#download">Download the free beta <span aria-hidden="true">→</span></a>
+            <p class="quiet">Prefer a ready-made example? The browser demo includes a product description that becomes blank. <a href="demo.html#demo-tour">Try the synthetic walkthrough</a>.</p>
+          </aside>
+          <p class="guide-updated">Checked 5 December 2026 against Shopify’s product CSV documentation and CSV Change Guard v0.1.0.</p>
+        </div>
+      </div>
+    </article>
+  </main>
+  <footer class="wrap footer"><div><strong>CSV Change Guard</strong><p><a href="/">Product overview</a> · <a href="privacy.html">Website and support privacy</a></p></div><p>CSV Change Guard is independent of Shopify.</p></footer>
+</body>
+</html>

@@ -19,6 +19,15 @@ from playwright.sync_api import expect, sync_playwright
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
+    def translate_path(self, path):
+        # Pages serves extensionless HTML routes from the matching .html file.
+        target = Path(super().translate_path(path))
+        if not target.suffix and not target.exists():
+            candidate = target.with_suffix('.html')
+            if candidate.is_file():
+                return str(candidate)
+        return str(target)
+
     def log_message(self, *args):
         pass
 
@@ -67,8 +76,8 @@ def check_focus_ring(locator):
 
 def check_scaling_and_preferences(browser, base, out):
     pages = [('index.html', 'home'), ('demo.html', 'demo'),
-             ('shopify-csv-price-changes.html', 'guide'), ('privacy.html', 'privacy'),
-             ('free-beta-terms.html', 'terms')]
+             ('shopify-csv-price-changes', 'guide'), ('shopify-csv-blank-cells', 'blank-guide'),
+             ('privacy.html', 'privacy'), ('free-beta-terms.html', 'terms'), ('404.html', 'missing')]
     metrics = []
     baseline = {}
     for width in (320, 1440):
@@ -212,11 +221,19 @@ def check_trial(browser, base, out, width, errors, requests):
     expect(page.locator('#demo-findings > li')).to_have_count(6)
     page.locator('#demo-filter-all').click()
     expect(page.locator('#demo-findings > li')).to_have_count(15)
-    page.goto(base + 'shopify-csv-price-changes.html')
+    page.get_by_role('link', name='Price-change guide', exact=True).click()
+    expect(page).to_have_url(base + 'shopify-csv-price-changes')
     expect(page.get_by_role('heading', level=1)).to_contain_text('Review price changes.')
     expect(page.locator('tbody tr')).to_have_count(4)
     check_layout(page)
     page.screenshot(path=str(out / f'guide-{width}.png'), full_page=True)
+    page.get_by_role('link', name='when a blank CSV cell can erase a product detail').click()
+    expect(page).to_have_url(base + 'shopify-csv-blank-cells')
+    expect(page.get_by_role('heading', level=1)).to_contain_text('blank', ignore_case=True)
+    expect(page.locator('script')).to_have_count(0)
+    check_layout(page)
+    page.screenshot(path=str(out / f'blank-guide-{width}.png'), full_page=True)
+    page.go_back()
     page.get_by_role('link', name='Try the one-minute walkthrough').click()
     expect(page.locator('#demo-tour-start')).to_be_enabled()
     context.close()
@@ -299,7 +316,7 @@ def main():
                 'method': 'CDP Emulation.setEmulatedOSTextScale',
                 'cases': check_scaling_and_preferences(browser, base, out)
             }
-            result['checks'].append('All five pages passed 320/1440px reflow at 1x/2x emulated OS '
+            result['checks'].append('All seven pages passed 320/1440px reflow at 1x/2x emulated OS '
                                     'text scale, skip-link focus and visible heading focus rings')
             result['checks'].append('2x text-scale demo run/filter/reset and emulated reduced-motion/'
                                     'forced-colors focus checks passed')

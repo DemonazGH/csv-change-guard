@@ -126,3 +126,38 @@ After reviewed publication, check the new HTTP framing policy and public page
 behavior. Independent screen-reader and physical-device checks remain open.
 Earlier purchase/privacy/withdrawal, delivery, refund and paid-demand gaps
 remain separate from this website guidance update.
+
+## 5 December 2026 · Shopify CSV guides and page discovery
+
+The public sitemap lists the homepage, price-change guide and blank-cell guide.
+The links between them use their canonical URLs. A root `404.html` lets
+Cloudflare Pages return a missing-page response for unknown paths. Its
+stylesheet and home links work from nested paths. The blank-cell guide and
+the 404 page are script-free.
+
+The pinned `html` and `accessibility` guides informed the single primary
+heading, native links and keyboard skip targets. On the blank-cell guide,
+each CSV example has a named, keyboard-focusable scrolling region so that a
+reader can inspect the commas on a narrow screen. The examples share one
+baseline. With overwrite enabled, the engine returned one high-priority
+`VALUE_CLEARED` finding for a blank Vendor cell and one informational
+`OMITTED_COLUMNS` finding for an omitted Vendor column.
+
+- `npm.cmd test` passed all 142 tests. The website build contained 22 files.
+- The website browser suite passed all six check groups in both sandboxed
+  Windows Chrome 158.0.8127.88 and Edge 158.0.4370.33. Checks included
+  navigating both guides, focus and reflow at 320 and 1440 pixels. The isolated
+  website analytics suite also passed all seven groups in each browser.
+- After publication, the 20 public assets matched the release. Both guide
+  aliases redirected to the clean URLs. Unknown top-level and nested paths
+  returned HTTP 404. The sitemap returned XML and robots.txt returned plain
+  text. The downloadable beta and synthetic demo report retained their prior
+  release bytes.
+- Search Console accepted the sitemap submission. Its initial processing
+  report showed “Couldn't fetch” and zero discovered pages. Google's live
+  inspection fetched both the sitemap and the new guide successfully. The new
+  guide's index record still listed it as unknown to Google. The weekly
+  Search Console review will check processing, indexing, clicks and impressions.
+
+These are synthetic browser and production delivery checks. Independent
+merchant use and subsequent search visibility require separate observations.
